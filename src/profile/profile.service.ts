@@ -28,16 +28,32 @@ export class ProfileService {
       .from('profiles')
       .select('*')
       .eq('user_id', id)
-      .single();
+      .maybeSingle();
 
-    if (error || !data) {
+    if (data) {
+      const profile = toCamelCase(data);
+      profile.totalCertificates = 0;
+      profile.totalPublicCertificates = 0;
+      return profile;
+    }
+
+    // Fallback for invited users (e.g., manager, staff, rider) without a profiles row
+    const { data: authData, error: authError } = await this.client.auth.admin.getUserById(id);
+    if (authError || !authData?.user) {
       throw new NotFoundException(`Profile with ID ${id} not found`);
     }
 
-    const profile = toCamelCase(data);
-    profile.totalCertificates = 0;
-    profile.totalPublicCertificates = 0;
-    return profile;
+    const u = authData.user;
+    return {
+      userId: u.id,
+      email: u.email ?? '',
+      name: u.user_metadata?.full_name || u.user_metadata?.name || u.email || 'User',
+      phone: u.user_metadata?.phone || u.phone || '',
+      role: u.user_metadata?.role || u.app_metadata?.role || 'customer',
+      isDark: u.user_metadata?.isDark ?? false,
+      totalCertificates: 0,
+      totalPublicCertificates: 0,
+    };
   }
 
   async update(id: string, updateProfileDto: UpdateProfileDto) {

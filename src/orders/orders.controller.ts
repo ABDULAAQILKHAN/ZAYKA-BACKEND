@@ -34,7 +34,8 @@ export class OrdersController {
   }
 
   @Post('takeaway')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, AdminRoleGuard)
+  @Roles('admin', 'manager', 'staff')
   @ApiBearerAuth('JWT-auth')
   @ApiOperation({ summary: 'Create a takeaway order with immediate invoice' })
   @ApiResponse({ status: 201, description: 'Takeaway order created successfully' })
@@ -54,7 +55,8 @@ export class OrdersController {
   }
 
   @Get()
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, AdminRoleGuard)
+  @Roles('admin', 'manager', 'staff')
   @ApiBearerAuth('JWT-auth')
   @ApiOperation({ summary: 'Get active orders (admin/staff)' })
   @ApiResponse({ status: 200, description: 'Active orders retrieved successfully', type: [Order] })
@@ -63,7 +65,8 @@ export class OrdersController {
   }
 
   @Get('history')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, AdminRoleGuard)
+  @Roles('admin', 'manager', 'staff')
   @ApiBearerAuth('JWT-auth')
   @ApiOperation({ summary: 'Get order history (admin/staff)' })
   @ApiResponse({ status: 200, description: 'Order history retrieved successfully', type: [Order] })
@@ -76,7 +79,8 @@ export class OrdersController {
   }
 
   @Get('all')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, AdminRoleGuard)
+  @Roles('admin', 'manager', 'staff')
   @ApiBearerAuth('JWT-auth')
   @ApiOperation({ summary: 'Get all orders (admin/staff)' })
   @ApiResponse({ status: 200, description: 'All orders retrieved successfully', type: [Order] })
@@ -92,11 +96,14 @@ export class OrdersController {
   @ApiResponse({ status: 404, description: 'Order not found' })
   async findOne(@Request() req: any, @Param('id') id: string): Promise<Order> {
     const user = getCurrentUser(req);
-    return this.ordersService.findOne(id, user.id);
+    const role = req.user?.user_metadata?.role || req.user?.app_metadata?.role;
+    const isStaffOrRider = ['admin', 'manager', 'staff', 'rider'].includes(role);
+    return this.ordersService.findOne(id, isStaffOrRider ? undefined : user.id);
   }
 
   @Patch(':id/status')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, AdminRoleGuard)
+  @Roles('admin', 'manager', 'staff')
   @ApiBearerAuth('JWT-auth')
   @ApiOperation({ summary: 'Update order status (admin/staff)' })
   @ApiResponse({ status: 200, description: 'Order status updated', type: Order })

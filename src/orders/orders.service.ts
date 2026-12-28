@@ -172,8 +172,10 @@ export class OrdersService {
   async findActiveOrders(): Promise<Order[]> {
     const activeStatuses = [
       OrderStatus.PENDING,
+      OrderStatus.CONFIRMED,
       OrderStatus.PREPARING,
       OrderStatus.READY,
+      OrderStatus.SERVED,
       OrderStatus.OUT_FOR_DELIVERY,
     ];
 
@@ -307,7 +309,7 @@ export class OrdersService {
 
   private validateStatusTransition(currentStatus: OrderStatus, newStatus: OrderStatus): void {
     const validTransitions: Record<OrderStatus, OrderStatus[]> = {
-      [OrderStatus.PENDING]: [OrderStatus.CONFIRMED, OrderStatus.CANCELLED],
+      [OrderStatus.PENDING]: [OrderStatus.CONFIRMED, OrderStatus.PREPARING, OrderStatus.CANCELLED],
       [OrderStatus.CONFIRMED]: [OrderStatus.PREPARING, OrderStatus.CANCELLED],
       [OrderStatus.PREPARING]: [OrderStatus.READY],
       [OrderStatus.READY]: [OrderStatus.SERVED, OrderStatus.OUT_FOR_DELIVERY],

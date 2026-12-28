@@ -2,6 +2,8 @@ import { Controller, Get, Patch, Put, Delete, UseGuards, Request, Param, Body } 
 import { ProfileService } from './profile.service';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { AdminRoleGuard } from '../auth/guards/admin-role.guard';
+import { Roles } from '../auth/decorators/roles.decorator';
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { Profile } from './entities/profile.entity';
 import { getCurrentUser } from '../auth/helpers/get-current-user';
@@ -56,7 +58,10 @@ export class ProfileController {
   }
 
   @Delete(':id')
-  @ApiOperation({ summary: 'Delete profile' })
+  @UseGuards(JwtAuthGuard, AdminRoleGuard)
+  @Roles('admin')
+  @ApiBearerAuth('JWT-auth')
+  @ApiOperation({ summary: 'Delete profile (Admin only)' })
   @ApiResponse({ status: 200, description: 'Profile deleted successfully' })
   @ApiResponse({ status: 404, description: 'Profile not found' })
   remove(@Param('id') id: string) {
